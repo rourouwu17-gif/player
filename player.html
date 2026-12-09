@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陪玩店營運總管系統｜彙整・報表・預存・名冊・活動・資料櫃</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-primary: #f472b6;
+      --c-secondary: #38bdf8;
+      --c-bg1: #fceef2;
+      --c-bg2: #eaf2fa;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      color: #3d3540;
+      background: linear-gradient(135deg, var(--c-bg1) 0%, #f8f6fb 50%, var(--c-bg2) 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .theme-grad {
+      background: linear-gradient(to right, var(--c-primary), var(--c-secondary)) !important;
+    }
+    .theme-accent {
+      color: var(--c-primary) !important;
+    }
+    .text-editing [data-text-key] {
+      outline: 1.5px dashed var(--c-primary);
+      outline-offset: 2px;
+      border-radius: 6px;
+      cursor: text;
+      background-color: rgba(255, 255, 255, 0.75);
+    }
+    .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+    .paper-grid {
+      background-color: rgba(255, 253, 249, 0.92);
+      background-image:
+        linear-gradient(to right, rgba(229, 140, 168, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(122, 167, 217, 0.09) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .washi-tape {
+      background-color: rgba(247, 198, 214, 0.85);
+      background-image:
+        linear-gradient(90deg, rgba(255,255,255,0.45) 50%, transparent 50%),
+        linear-gradient(rgba(255,255,255,0.45) 50%, transparent 50%);
+      background-size: 10px 10px;
+      clip-path: polygon(2% 0%, 98% 2%, 100% 25%, 97% 50%, 100% 75%, 98% 100%, 2% 98%, 0% 75%, 3% 50%, 0% 25%);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-200 selection:text-slate-800">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 border-b border-pink-100 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="brand-logo-wrap" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-200 via-rose-100 to-sky-200 border border-white shadow-xs flex items-center justify-center text-lg overflow-hidden shrink-0">
+          🎮
+        </div>
+        <div class="min-w-0">
+          <h1 id="brand-name-display" data-text-key="brandName" class="font-serif-tc text-base sm:text-lg font-bold text-slate-800 leading-tight truncate">岒野陪玩俱樂部</h1>
+          <p id="brand-sub-display" data-text-key="brandSub" class="text-[11px] text-slate-500 truncate">營運彙整・報表・預存・名冊・活動總管</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-text-edit" onclick="toggleTextEdit()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-pink-200 text-pink-600 hover:bg-pink-50 transition flex items-center gap-1">
+          <i data-lucide="type" class="w-3.5 h-3.5"></i>
+          <span id="btn-text-edit-label" class="hidden sm:inline">編輯文字</span>
+        </button>
+        <button onclick="openBrandModal()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-pink-200 text-pink-600 hover:bg-pink-50 transition flex items-center gap-1">
+          <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">店名 / 配色 / 圖片</span>
+        </button>
+        <button onclick="exportAllJson()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-600 hover:bg-sky-50 transition flex items-center gap-1">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">匯出 JSON</span>
+        </button>
+        <label class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition flex items-center gap-1 cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">匯入 JSON</span>
+          <input type="file" accept=".json" onchange="importAllJson(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Module Navigation Tabs -->
+    <nav class="border-t border-pink-100/70 bg-white/70">
+      <div id="main-tabs" class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs"></div>
+    </nav>
+    <!-- Text Edit Mode Bar -->
+    <div id="text-edit-bar" class="hidden bg-pink-50/90 border-t border-pink-200">
+      <div class="max-w-7xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-pink-700 font-medium">✏️ 編輯文字模式已開啟：直接點擊畫面上任何標題、分頁名稱或欄位標籤即可修改</span>
+        <div class="flex gap-2">
+          <button onclick="resetCustomTexts()" class="px-2.5 py-1 rounded-full bg-white border border-rose-200 text-rose-500">恢復預設文字</button>
+          <button onclick="toggleTextEdit(false)" class="px-3 py-1 rounded-full theme-grad text-white font-medium">✓ 完成編輯</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 pb-16 space-y-6">
+
+    <!-- Customizable Hero Banner -->
+    <section class="relative paper-grid rounded-3xl border border-white shadow-sm p-4 sm:p-6 overflow-hidden">
+      <div class="washi-tape w-24 h-5 absolute -top-2 left-8 -rotate-2"></div>
+      <div class="grid md:grid-cols-12 gap-4 items-center">
+        <div id="hero-text-col" class="md:col-span-12 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div class="p-3 rounded-2xl bg-white/90 border border-pink-100 shadow-2xs">
+            <div data-text-key="kpi1" class="text-[11px] text-slate-400">單子總彙整</div>
+            <div id="top-orders-sum" class="text-lg font-bold text-pink-600 mt-0.5">NT$ 0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/90 border border-emerald-100 shadow-2xs">
+            <div data-text-key="kpi2" class="text-[11px] text-slate-400">淨利結算（含收支）</div>
+            <div id="top-net-profit" class="text-lg font-bold text-emerald-600 mt-0.5">NT$ 0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/90 border border-sky-100 shadow-2xs">
+            <div data-text-key="kpi3" class="text-[11px] text-slate-400">老闆預存總結餘</div>
+            <div id="top-deposit-bal" class="text-lg font-bold text-sky-600 mt-0.5">NT$ 0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/90 border border-purple-100 shadow-2xs">
+            <div data-text-key="kpi4" class="text-[11px] text-slate-400">在職陪陪人數</div>
+            <div id="top-roster-count" class="text-lg font-bold text-slate-800 mt-0.5">0 人</div>
+          </div>
+        </div>
+        <div id="hero-banner-wrap" class="hidden md:col-span-4">
+          <img id="hero-banner-img" src="" alt="店鋪橫幅" class="w-full h-28 object-cover rounded-2xl border-2 border-white shadow-xs" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Tab Panels -->
+    <div id="tab-orders" class="tab-panel space-y-5"></div>
+    <div id="tab-finance" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-deposits" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-roster" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-cards" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-events" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-milestones" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-vault" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-payroll" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-schedule" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-scripts" class="tab-panel hidden space-y-5"></div>
+    <div id="tab-blacklist" class="tab-panel hidden space-y-5"></div>
+
+  </main>
+
+  <!-- Brand Settings Modal (Shop Name, Logo, Banner) -->
+  <div id="brand-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#fffdf9] rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-pink-200 space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-pink-100 pb-3">
+        <h3 class="font-serif-tc font-bold text-lg text-slate-800">🎨 自訂店名、Logo 與橫幅</h3>
+        <button onclick="closeBrandModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-500">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-slate-500 mb-1">陪玩店名稱</label>
+          <input id="b-name" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 font-bold" />
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">副標題 / 標語</label>
+          <input id="b-sub" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="p-3 rounded-2xl bg-pink-50/50 border border-pink-100 space-y-2">
+            <div class="font-bold text-pink-700">店鋪 Logo / 頭像</div>
+            <div class="flex gap-1.5">
+              <label class="flex-1 text-center cursor-pointer px-2.5 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-600 font-medium">
+                上傳 Logo
+                <input type="file" accept="image/*" onchange="uploadBrandImg(event, 'logo')" class="hidden" />
+              </label>
+              <button onclick="clearBrandImg('logo')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600">清除</button>
+            </div>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50/50 border border-sky-100 space-y-2">
+            <div class="font-bold text-sky-700">首頁橫幅 Banner</div>
+            <div class="flex gap-1.5">
+              <label class="flex-1 text-center cursor-pointer px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-600 font-medium">
+                上傳橫幅
+                <input type="file" accept="image/*" onchange="uploadBrandImg(event, 'banner')" class="hidden" />
+              </label>
+              <button onclick="clearBrandImg('banner')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600">清除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div class="font-bold text-slate-700">🎨 主題配色自訂</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="applyThemePreset('#f472b6','#38bdf8','#fceef2','#eaf2fa')" class="px-2.5 py-1 rounded-full bg-pink-100 text-pink-700 font-medium">🌸 粉藍手帳</button>
+          <button onclick="applyThemePreset('#a855f7','#f472b6','#f5effd','#fceef5')" class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-medium">💜 夢幻紫粉</button>
+          <button onclick="applyThemePreset('#10b981','#38bdf8','#ecfdf5','#eaf6ff')" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">🌿 清新薄荷</button>
+          <button onclick="applyThemePreset('#fb923c','#f43f5e','#fff7ed','#fff1f2')" class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 font-medium">🍑 暖陽蜜桃</button>
+          <button onclick="applyThemePreset('#3b82f6','#6366f1','#eff6ff','#eef2ff')" class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-medium">🌙 電競藍紫</button>
+        </div>
+        <div class="grid grid-cols-4 gap-2 text-center pt-1">
+          <label class="space-y-1 cursor-pointer">
+            <span class="block text-[10px] text-slate-500">主強調色</span>
+            <input id="c-primary" type="color" oninput="previewThemeColors()" class="w-full h-8 rounded-lg border cursor-pointer" />
+          </label>
+          <label class="space-y-1 cursor-pointer">
+            <span class="block text-[10px] text-slate-500">副強調色</span>
+            <input id="c-secondary" type="color" oninput="previewThemeColors()" class="w-full h-8 rounded-lg border cursor-pointer" />
+          </label>
+          <label class="space-y-1 cursor-pointer">
+            <span class="block text-[10px] text-slate-500">背景左色</span>
+            <input id="c-bg1" type="color" oninput="previewThemeColors()" class="w-full h-8 rounded-lg border cursor-pointer" />
+          </label>
+          <label class="space-y-1 cursor-pointer">
+            <span class="block text-[10px] text-slate-500">背景右色</span>
+            <input id="c-bg2" type="color" oninput="previewThemeColors()" class="w-full h-8 rounded-lg border cursor-pointer" />
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-pink-100">
+        <button onclick="closeBrandModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>
+        <button onclick="saveBrandModal()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+      <button onclick="closeLightbox()" class="self-end w-9 h-9 rounded-full bg-white/90 text-slate-700 font-bold text-sm">✕</button>
+      <img id="lightbox-img" src="" alt="預覽圖" class="max-h-[78vh] max-w-full rounded-2xl border-2 border-white shadow-2xl object-contain bg-white" />
+      <div id="lightbox-caption" class="px-4 py-1.5 rounded-full bg-white/90 text-xs font-medium text-slate-700"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-800/90 text-white text-xs font-medium shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const STORAGE_KEY = 'cenye_club_hub_v2';
+    const TODAY = new Date().toISOString().slice(0, 10);
+
+    const TABS = [
+      { id: 'orders', label: '📊 單子彙整 & 報表' },
+      { id: 'finance', label: '💰 支出收入' },
+      { id: 'deposits', label: '💳 預存結餘' },
+      { id: 'roster', label: '👥 陪陪名冊' },
+      { id: 'cards', label: '🪪 自介卡進度' },
+      { id: 'events', label: '🎉 活動規劃' },
+      { id: 'milestones', label: '📌 陪玩店大事件' },
+      { id: 'payroll', label: '🏆 業績與抽成' },
+      { id: 'schedule', label: '🕒 排班時段表' },
+      { id: 'scripts', label: '📣 話術公告庫' },
+      { id: 'blacklist', label: '🚫 避雷黑名單' },
+      { id: 'vault', label: '📁 資料放置區' }
+    ];
+
+    const DEFAULT_STATE = {
+      texts: {},
+      brand: { name: '岒野陪玩俱樂部', sub: '營運彙整・報表・預存・名冊・活動總管', logo: '', banner: '', theme: { primary: '#f472b6', secondary: '#38bdf8', bg1: '#fceef2', bg2: '#eaf2fa' } },
+      orders: [
+        { id: 'O-101', date: TODAY, boss: '@milk_tea', player: '小桃🍑', game: '特戰英豪 Valorant', price: 250, qty: 3, status: '已完成', note: '娛樂開麥局' },
+        { id: 'O-102', date: TODAY, boss: '@kevin_99', player: '阿嵐⚡', game: '英雄聯盟 LoL', price: 300, qty: 2, status: '進行中', note: '雙排積分' }
+      ],
+      finance: [
+        { id: 'F-101', date: TODAY, type: '收入', amount: 150, reason: '單子抽成管理費', note: '今日結算抽成' },
+        { id: 'F-102', date: TODAY, type: '支出', amount: 300, reason: 'Discord 伺服器宣傳廣告費', note: '推廣投放' }
+      ],
+      deposits: [
+        { id: 'D-101', boss: '@milk_tea', deposited: 3000, used: 750, note: 'VIP 預存帳戶，優先排單', lastDate: TODAY },
+        { id: 'D-102', boss: '@luna_owo', deposited: 1500, used: 400, note: '歌廳點唱預存', lastDate: TODAY }
+      ],
+      roster: [
+        { id: 'R-101', nickname: '小桃🍑', discordId: 'peach#0821', tag: '甜美／娛樂', games: '特戰英豪、APEX、語音聊天', price: 250, status: '接單中', note: '晚間 19:00–02:00 在線' },
+        { id: 'R-102', nickname: '阿嵐⚡', discordId: 'alan_pro', tag: '技術／指揮', games: '英雄聯盟、傳說對決', price: 300, status: '接單中', note: '鑽石以上技術局' }
+      ],
+      cards: [
+        { id: 'C-101', name: '小桃🍑', discordId: 'peach#0821', designer: '岒野', stage: '已完成', progress: 100, note: '粉藍主題自介卡已交付' },
+        { id: 'C-102', name: '阿嵐⚡', discordId: 'alan_pro', designer: '岒野', stage: '製作中', progress: 60, note: '電競風排版調整中' }
+      ],
+      events: [
+        { id: 'E-101', title: '週末水友娛樂賽', date: '2026-12-14', host: '岒野', budget: 1500, status: '籌備中', desc: '5v5 特戰英豪內戰，冠軍隊伍贈送免費陪玩時數券。' },
+        { id: 'E-102', title: '開幕首週全場 9 折優惠', date: '2026-12-01', host: '管理組', budget: 800, status: '已結束', desc: '開幕活動共累計 28 筆單子，新進老闆轉換率高。' }
+      ],
+      milestones: [
+        { id: 'M-101', date: '2026-12-01', tag: '里程碑', title: '陪玩店正式試營運', desc: '完成 Discord 頻道建置與首批陪陪招募上線。' },
+        { id: 'M-102', date: '2026-12-08', tag: '制度調整', title: '上線預存儲值優惠方案', desc: '新增老闆預存登記與結餘追蹤制度。' }
+      ],
+      vault: [
+        { id: 'V-101', title: '俱樂部價目表公開連結', cat: '常用連結', url: 'https://qinye.rourouwu17.workers.dev', text: '給客人看價目表與試算報價使用。', img: '' }
+      ],
+      commissionRate: 80,
+      schedules: [
+        { id: 'S-101', shift: '晚班 (19:00–24:00)', days: '週一～週五', player: '小桃🍑', games: '特戰英豪 / 娛樂聊天', note: '可開麥帶氣氛' },
+        { id: 'S-102', shift: '宵夜 (00:00–04:00)', days: '每日', player: '阿嵐⚡', games: '英雄聯盟 / 積分雙排', note: '深夜穩定在線' }
+      ],
+      scripts: [
+        { id: 'SC-101', cat: '點單接待', title: '老闆點單歡迎話術', content: '歡迎來到岒野陪玩俱樂部！請問今天想玩什麼遊戲、喜歡什麼聲線或風格的陪陪呢？我們馬上幫您安排～' },
+        { id: 'SC-102', cat: '儲值推廣', title: '預存儲值方案說明', content: '老闆您好！我們有提供預存儲值服務，可享優先排單與即時扣款結餘查詢，完全透明不浪費喔！' },
+        { id: 'SC-103', cat: '陪陪規範', title: '新人陪陪接單須知', content: '接單時請保持禮貌與良好語音品質，結單後記得回報局數與時間以便計入今日彙整與抽成！' }
+      ],
+      blacklist: [
+        { id: 'B-101', date: TODAY, discordId: '@example_bad_user', level: '觀察中', reason: '曾發生預約後無故放鳥兩次，下次點單需先全額預付。' }
+      ]
+    };
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let currentTab = 'orders';
+    let reportMode = 'daily'; // daily | weekly | monthly | all
+    let reportRefDate = TODAY;
+    let editIds = { order: null, finance: null, deposit: null, roster: null, card: null, event: null, milestone: null, vault: null, schedule: null, script: null, blacklist: null };
+    let depositAdjustId = null;
+
+    function initApp() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.brand) state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+        }
+      } catch (e) {}
+      renderAll();
+    }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function applyTheme(th) {
+      const t = th || { primary: '#f472b6', secondary: '#38bdf8', bg1: '#fceef2', bg2: '#eaf2fa' };
+      const r = document.documentElement.style;
+      r.setProperty('--c-primary', t.primary);
+      r.setProperty('--c-secondary', t.secondary);
+      r.setProperty('--c-bg1', t.bg1);
+      r.setProperty('--c-bg2', t.bg2);
+    }
+
+    function renderAll() {
+      applyTheme(state.brand.theme);
+      // Brand
+      document.getElementById('brand-name-display').textContent = state.brand.name || '陪玩俱樂部';
+      document.getElementById('brand-sub-display').textContent = state.brand.sub || '';
+      const logoWrap = document.getElementById('brand-logo-wrap');
+      logoWrap.innerHTML = state.brand.logo ? `<img src="${state.brand.logo}" class="w-full h-full object-cover" />` : '🎮';
+      const bannerWrap = document.getElementById('hero-banner-wrap');
+      const heroCol = document.getElementById('hero-text-col');
+      if (state.brand.banner) {
+        document.getElementById('hero-banner-img').src = state.brand.banner;
+        bannerWrap.classList.remove('hidden');
+        heroCol.className = 'md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center';
+      } else {
+        bannerWrap.classList.add('hidden');
+        heroCol.className = 'md:col-span-12 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center';
+      }
+
+      // Top KPIs
+      const orderSum = state.orders.filter(o => o.status !== '已取消').reduce((s, o) => s + (Number(o.price) || 0) * (Number(o.qty) || 1), 0);
+      const otherIn = state.finance.filter(f => f.type === '收入').reduce((s, f) => s + (Number(f.amount) || 0), 0);
+      const totalOut = state.finance.filter(f => f.type === '支出').reduce((s, f) => s + (Number(f.amount) || 0), 0);
+      const depBal = state.deposits.reduce((s, d) => s + ((Number(d.deposited) || 0) - (Number(d.used) || 0)), 0);
+      const activeRoster = state.roster.filter(r => r.status !== '已離職').length;
+
+      document.getElementById('top-orders-sum').textContent = `NT$ ${orderSum.toLocaleString()}`;
+      document.getElementById('top-net-profit').textContent = `NT$ ${(orderSum + otherIn - totalOut).toLocaleString()}`;
+      document.getElementById('top-deposit-bal').textContent = `NT$ ${depBal.toLocaleString()}`;
+      document.getElementById('top-roster-count').textContent = `${activeRoster} 人`;
+
+      // Tabs
+      document.getElementById('main-tabs').innerHTML = TABS.map(t => {
+        const active = currentTab === t.id;
+        const labelText = (state.texts && state.texts['tab_' + t.id]) || t.label;
+        const cls = active
+          ? 'px-3.5 py-1.5 rounded-full font-medium theme-grad text-white shadow-2xs shrink-0'
+          : 'px-3.5 py-1.5 rounded-full font-medium text-slate-600 hover:bg-pink-50 shrink-0';
+        return `<button onclick="if(!isTextEditMode) switchTab('${t.id}')" class="${cls}"><span data-text-key="tab_${t.id}">${esc(labelText)}</span></button>`;
+      }).join('');
+
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+
+      renderOrdersTab();
+      renderFinanceTab();
+      renderDepositsTab();
+      renderRosterTab();
+      renderCardsTab();
+      renderEventsTab();
+      renderMilestonesTab();
+      renderVaultTab();
+      renderPayrollTab();
+      renderScheduleTab();
+      renderScriptsTab();
+      renderBlacklistTab();
+      applyCustomTexts();
+      lucide.createIcons();
+    }
+
+    let isTextEditMode = false;
+
+    function toggleTextEdit(force) {
+      isTextEditMode = typeof force === 'boolean' ? force : !isTextEditMode;
+      document.body.classList.toggle('text-editing', isTextEditMode);
+      document.getElementById('text-edit-bar').classList.toggle('hidden', !isTextEditMode);
+      const btn = document.getElementById('btn-text-edit');
+      const lbl = document.getElementById('btn-text-edit-label');
+      if (isTextEditMode) {
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-medium theme-grad text-white shadow-xs transition flex items-center gap-1';
+        lbl.textContent = '完成文字';
+        showToast('✏️ 點擊任何標題或分頁名稱即可直接修改！');
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-pink-200 text-pink-600 hover:bg-pink-50 transition flex items-center gap-1';
+        lbl.textContent = '編輯文字';
+        persist();
+        showToast('💾 已儲存自訂文字！');
+      }
+      applyCustomTexts();
+    }
+
+    function applyCustomTexts() {
+      if (!state.texts) state.texts = {};
+      document.querySelectorAll('[data-text-key]').forEach(el => {
+        const k = el.getAttribute('data-text-key');
+        if (k !== 'brandName' && k !== 'brandSub' && state.texts[k]) {
+          el.textContent = state.texts[k];
+        }
+        el.contentEditable = isTextEditMode ? 'true' : 'false';
+        el.oninput = () => {
+          const val = el.textContent.trim();
+          if (k === 'brandName') state.brand.name = val;
+          else if (k === 'brandSub') state.brand.sub = val;
+          else state.texts[k] = val;
+          persist();
+        };
+      });
+    }
+
+    function resetCustomTexts() {
+      state.texts = {};
+      persist();
+      renderAll();
+      showToast('已恢復預設文字');
+    }
+
+    function switchTab(id) {
+      currentTab = id;
+      renderAll();
+    }
+
+    // ==================== 1 & 3. 單子彙整 & 日/週/月報表 (Excel) ====================
+    function getReportFiltered() {
+      const ref = reportRefDate || TODAY;
+      const inRange = (dateStr) => {
+        if (!dateStr) return false;
+        if (reportMode === 'all') return true;
+        if (reportMode === 'daily') return dateStr === ref;
+        if (reportMode === 'monthly') return dateStr.slice(0, 7) === ref.slice(0, 7);
+        if (reportMode === 'weekly') {
+          const d = new Date(dateStr + 'T00:00:00');
+          const r = new Date(ref + 'T00:00:00');
+          const diff = (r - d) / 86400000;
+          return diff >= 0 && diff <= 6;
+        }
+        return true;
+      };
+      const oList = state.orders.filter(o => inRange(o.date));
+      const fList = state.finance.filter(f => inRange(f.date));
+      return { oList, fList };
+    }
+
+    function renderOrdersTab() {
+      const { oList, fList } = getReportFiltered();
+      const validOrders = oList.filter(o => o.status !== '已取消');
+      const oSum = validOrders.reduce((s, o) => s + (Number(o.price) || 0) * (Number(o.qty) || 1), 0);
+      const inSum = fList.filter(f => f.type === '收入').reduce((s, f) => s + (Number(f.amount) || 0), 0);
+      const outSum = fList.filter(f => f.type === '支出').reduce((s, f) => s + (Number(f.amount) || 0), 0);
+      const net = oSum + inSum - outSum;
+
+      const editing = editIds.order ? state.orders.find(x => x.id === editIds.order) : null;
+
+      document.getElementById('tab-orders').innerHTML = `
+        <!-- 報表彙整區 -->
+        <div class="bg-white/90 rounded-3xl border border-sky-100 shadow-xs p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 data-text-key="h_report" class="font-serif-tc text-base font-bold text-slate-800">📈 每日 / 週報 / 月報 彙整中心</h2>
+              <p data-text-key="h_report_sub" class="text-[11px] text-slate-500">自動彙整指定區間內的單子金額與收支淨利，可一鍵產出 Excel (.xlsx)</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              ${[['daily','每日報表'],['weekly','週報 (近7天)'],['monthly','月報 (當月)'],['all','全部彙整']].map(([m, lbl]) => `
+                <button onclick="setReportMode('${m}')" class="px-3 py-1.5 rounded-full font-medium ${reportMode===m ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-700 hover:bg-sky-100'}">${lbl}</button>
+              `).join('')}
+              <input type="date" value="${esc(reportRefDate)}" onchange="reportRefDate=this.value; renderOrdersTab();" class="rounded-xl border border-slate-200 px-2.5 py-1.5" />
+              <button onclick="exportReportExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold shadow-2xs">📥 下載 Excel 報表</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs text-center">
+            <div class="p-3 rounded-2xl bg-pink-50/60 border border-pink-100"><div class="text-slate-500">有效單數</div><div class="text-base font-bold text-slate-800 mt-0.5">${validOrders.length} 筆</div></div>
+            <div class="p-3 rounded-2xl bg-pink-50/60 border border-pink-100"><div class="text-slate-500">單子總額</div><div class="text-base font-bold text-pink-600 mt-0.5">NT$ ${oSum.toLocaleString()}</div></div>
+            <div class="p-3 rounded-2xl bg-sky-50/60 border border-sky-100"><div class="text-slate-500">其他收入</div><div class="text-base font-bold text-sky-600 mt-0.5">NT$ ${inSum.toLocaleString()}</div></div>
+            <div class="p-3 rounded-2xl bg-rose-50/60 border border-rose-100"><div class="text-slate-500">總支出</div><div class="text-base font-bold text-rose-600 mt-0.5">NT$ ${outSum.toLocaleString()}</div></div>
+            <div class="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200"><div class="text-slate-500">區間淨利</div><div class="text-base font-bold text-emerald-700 mt-0.5">NT$ ${net.toLocaleString()}</div></div>
+          </div>
+        </div>
+
+        <!-- 新增 / 修改單子表單 -->
+        <div class="bg-white/90 rounded-3xl border border-pink-100 shadow-xs p-5 space-y-3 text-xs">
+          <div class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改單子紀錄' : '➕ 新增單子紀錄（計算彙整）'}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-7 gap-2">
+            <input id="o-date" type="date" value="${esc(editing ? editing.date : TODAY)}" class="rounded-xl border border-slate-200 px-2.5 py-2" />
+            <input id="o-boss" type="text" placeholder="老闆 / DC ID *" value="${esc(editing ? editing.boss : '')}" class="rounded-xl border border-slate-200 px-2.5 py-2" />
+            <input id="o-player" type="text" placeholder="陪陪暱稱 *" value="${esc(editing ? editing.player : '')}" class="rounded-xl border border-slate-200 px-2.5 py-2" />
+            <input id="o-game" type="text" placeholder="項目 / 遊戲 *" value="${esc(editing ? editing.game : '')}" class="rounded-xl border border-slate-200 px-2.5 py-2" />
+            <input id="o-price" type="number" placeholder="單價" value="${editing ? editing.price : 250}" class="rounded-xl border border-slate-200 px-2.5 py-2" />
+            <input id="o-qty" type="number" min="1" placeholder="局/時數" value="${editing ? editing.qty : 1}" class="rounded-xl border border-slate-200 px-2.5 py-2" />
+            <select id="o-status" class="rounded-xl border border-slate-200 px-2.5 py-2">
+              ${['進行中','已完成','已取消'].map(s => `<option value="${s}" ${(editing && editing.status===s)?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="o-note" type="text" placeholder="備註說明（選填）" value="${esc(editing ? editing.note : '')}" class="flex-1 rounded-xl border border-slate-200 px-3 py-2" />
+            ${editing ? `<button onclick="editIds.order=null; renderOrdersTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveOrder()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存修改' : '＋ 加入彙整'}</button>
+          </div>
+        </div>
+
+        <!-- 單子列表 -->
+        <div class="bg-white/90 rounded-3xl border border-pink-100 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-pink-50/70 text-slate-600">
+                <tr>
+                  <th class="px-4 py-3">日期</th><th class="px-4 py-3">老闆</th><th class="px-4 py-3">陪陪</th>
+                  <th class="px-4 py-3">項目</th><th class="px-4 py-3">單價×數</th><th class="px-4 py-3">小計</th>
+                  <th class="px-4 py-3">狀態</th><th class="px-4 py-3 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-pink-50">
+                ${oList.length === 0 ? `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">此報表區間尚無單子紀錄</td></tr>` : oList.map(o => `
+                  <tr class="hover:bg-pink-50/30">
+                    <td class="px-4 py-2.5 whitespace-nowrap text-slate-500">${esc(o.date)}</td>
+                    <td class="px-4 py-2.5 font-medium text-indigo-600">${esc(o.boss)}</td>
+                    <td class="px-4 py-2.5 font-medium text-pink-600">${esc(o.player)}</td>
+                    <td class="px-4 py-2.5">${esc(o.game)} ${o.note ? `<span class="text-[10px] text-slate-400 block">${esc(o.note)}</span>` : ''}</td>
+                    <td class="px-4 py-2.5 text-slate-500">NT$${o.price} × ${o.qty}</td>
+                    <td class="px-4 py-2.5 font-bold text-slate-800">NT$ ${(o.price * o.qty).toLocaleString()}</td>
+                    <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] ${o.status==='已完成'?'bg-emerald-50 text-emerald-700':o.status==='已取消'?'bg-slate-100 text-slate-500':'bg-sky-50 text-sky-700'}">${esc(o.status)}</span></td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                      <button onclick="editIds.order='${o.id}'; renderOrdersTab();" class="px-2 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                      <button onclick="delItem('orders','${o.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function setReportMode(m) { reportMode = m; renderOrdersTab(); }
+
+    function saveOrder() {
+      const date = document.getElementById('o-date').value || TODAY;
+      const boss = document.getElementById('o-boss').value.trim();
+      const player = document.getElementById('o-player').value.trim();
+      const game = document.getElementById('o-game').value.trim();
+      const price = Math.max(0, parseInt(document.getElementById('o-price').value, 10) || 0);
+      const qty = Math.max(1, parseInt(document.getElementById('o-qty').value, 10) || 1);
+      const status = document.getElementById('o-status').value;
+      const note = document.getElementById('o-note').value.trim();
+      if (!boss || !player || !game) return showToast('請填寫老闆、陪陪與項目！');
+      if (editIds.order) {
+        const idx = state.orders.findIndex(x => x.id === editIds.order);
+        if (idx !== -1) state.orders[idx] = { ...state.orders[idx], date, boss, player, game, price, qty, status, note };
+        editIds.order = null;
+        showToast('💾 已更新單子');
+      } else {
+        state.orders.unshift({ id: 'O-' + Date.now(), date, boss, player, game, price, qty, status, note });
+        showToast('✨ 已新增單子到彙整表');
+      }
+      persist(); renderAll();
+    }
+
+    function exportReportExcel() {
+      if (typeof XLSX === 'undefined') return showToast('Excel 元件載入中，請稍後再試');
+      const { oList, fList } = getReportFiltered();
+      const validOrders = oList.filter(o => o.status !== '已取消');
+      const oSum = validOrders.reduce((s, o) => s + o.price * o.qty, 0);
+      const inSum = fList.filter(f => f.type === '收入').reduce((s, f) => s + f.amount, 0);
+      const outSum = fList.filter(f => f.type === '支出').reduce((s, f) => s + f.amount, 0);
+
+      const summaryRows = [
+        { 項目: '報表類型', 數值: reportMode === 'daily' ? '每日報表' : reportMode === 'weekly' ? '週報(近7天)' : reportMode === 'monthly' ? '月報' : '全部彙整' },
+        { 項目: '基準日期', 數值: reportRefDate },
+        { 項目: '有效單數', 數值: validOrders.length },
+        { 項目: '單子總額 (NT$)', 數值: oSum },
+        { 項目: '其他收入 (NT$)', 數值: inSum },
+        { 項目: '總支出 (NT$)', 數值: outSum },
+        { 項目: '淨利結算 (NT$)', 數值: oSum + inSum - outSum }
+      ];
+      const orderRows = oList.map(o => ({ 日期: o.date, 老闆: o.boss, 陪陪: o.player, 項目: o.game, 單價: o.price, 數量: o.qty, 小計: o.price * o.qty, 狀態: o.status, 備註: o.note }));
+      const finRows = fList.map(f => ({ 日期: f.date, 類型: f.type, 金額: f.amount, 事由: f.reason, 備註: f.note }));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), '報表總覽');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows.length ? orderRows : [{ 提示: '無單子資料' }]), '單子明細');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(finRows.length ? finRows : [{ 提示: '無收支資料' }]), '收支明細');
+      XLSX.writeFile(wb, `${state.brand.name}_${reportMode}_報表_${reportRefDate}.xlsx`);
+      showToast('📥 已匯出 Excel 報表！');
+    }
+
+    // ==================== 2. 支出收入記帳 ====================
+    function renderFinanceTab() {
+      const inSum = state.finance.filter(f => f.type === '收入').reduce((s, f) => s + f.amount, 0);
+      const outSum = state.finance.filter(f => f.type === '支出').reduce((s, f) => s + f.amount, 0);
+      const editing = editIds.finance ? state.finance.find(x => x.id === editIds.finance) : null;
+
+      document.getElementById('tab-finance').innerHTML = `
+        <div class="grid sm:grid-cols-3 gap-3 text-xs text-center">
+          <div class="p-4 rounded-2xl bg-white/90 border border-sky-100"><div class="text-slate-400">其他總收入</div><div class="text-lg font-bold text-sky-600">NT$ ${inSum.toLocaleString()}</div></div>
+          <div class="p-4 rounded-2xl bg-white/90 border border-rose-100"><div class="text-slate-400">總支出</div><div class="text-lg font-bold text-rose-600">NT$ ${outSum.toLocaleString()}</div></div>
+          <div class="p-4 rounded-2xl bg-white/90 border border-emerald-100"><div class="text-slate-400">收支淨額</div><div class="text-lg font-bold text-emerald-600">NT$ ${(inSum - outSum).toLocaleString()}</div></div>
+        </div>
+
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改收支紀錄' : '➕ 新增支出 / 收入（自填事由）'}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input id="f-date" type="date" value="${esc(editing ? editing.date : TODAY)}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <select id="f-type" class="rounded-xl border border-slate-200 px-3 py-2">
+              <option value="支出" ${(editing && editing.type==='支出')?'selected':''}>支出 (-)</option>
+              <option value="收入" ${(editing && editing.type==='收入')?'selected':''}>收入 (+)</option>
+            </select>
+            <input id="f-amount" type="number" min="0" placeholder="金額 (NT$) *" value="${editing ? editing.amount : ''}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="f-reason" type="text" placeholder="支出／收入事由 *" value="${esc(editing ? editing.reason : '')}" class="col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="f-note" type="text" placeholder="補充備註（選填）" value="${esc(editing ? editing.note : '')}" class="flex-1 rounded-xl border border-slate-200 px-3 py-2" />
+            ${editing ? `<button onclick="editIds.finance=null; renderFinanceTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveFinance()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 新增紀錄'}</button>
+          </div>
+        </div>
+
+        <div class="bg-white/90 rounded-3xl border border-pink-100 overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-pink-50/70 text-slate-600"><tr><th class="px-4 py-3">日期</th><th class="px-4 py-3">類型</th><th class="px-4 py-3">事由</th><th class="px-4 py-3">金額</th><th class="px-4 py-3">備註</th><th class="px-4 py-3 text-right">操作</th></tr></thead>
+            <tbody class="divide-y divide-pink-50">
+              ${state.finance.map(f => `
+                <tr class="hover:bg-pink-50/30">
+                  <td class="px-4 py-2.5 text-slate-500">${esc(f.date)}</td>
+                  <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-medium ${f.type==='收入'?'bg-sky-50 text-sky-700':'bg-rose-50 text-rose-600'}">${esc(f.type)}</span></td>
+                  <td class="px-4 py-2.5 font-medium text-slate-800">${esc(f.reason)}</td>
+                  <td class="px-4 py-2.5 font-bold ${f.type==='收入'?'text-sky-600':'text-rose-600'}">${f.type==='收入'?'+':'-'}NT$ ${Number(f.amount).toLocaleString()}</td>
+                  <td class="px-4 py-2.5 text-slate-500">${esc(f.note)}</td>
+                  <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                    <button onclick="editIds.finance='${f.id}'; renderFinanceTab();" class="px-2 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                    <button onclick="delItem('finance','${f.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function saveFinance() {
+      const date = document.getElementById('f-date').value || TODAY;
+      const type = document.getElementById('f-type').value;
+      const amount = Math.max(0, parseInt(document.getElementById('f-amount').value, 10) || 0);
+      const reason = document.getElementById('f-reason').value.trim();
+      const note = document.getElementById('f-note').value.trim();
+      if (!reason || amount <= 0) return showToast('請填寫事由與金額！');
+      if (editIds.finance) {
+        const idx = state.finance.findIndex(x => x.id === editIds.finance);
+        if (idx !== -1) state.finance[idx] = { ...state.finance[idx], date, type, amount, reason, note };
+        editIds.finance = null;
+      } else {
+        state.finance.unshift({ id: 'F-' + Date.now(), date, type, amount, reason, note });
+      }
+      persist(); renderAll(); showToast('💰 已儲存收支紀錄！');
+    }
+
+    // ==================== 4. 預存登記、使用、結餘 (Excel) ====================
+    function renderDepositsTab() {
+      const editing = editIds.deposit ? state.deposits.find(x => x.id === editIds.deposit) : null;
+      document.getElementById('tab-deposits').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改預存帳戶' : '💳 老闆預存登記、使用與結餘'}</h2>
+            <button onclick="exportDepositsExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold">📥 匯出預存 Excel</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input id="d-boss" type="text" placeholder="老闆暱稱 / DC ID *" value="${esc(editing ? editing.boss : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="d-dep" type="number" min="0" placeholder="預存總額 (NT$)" value="${editing ? editing.deposited : 1000}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="d-used" type="number" min="0" placeholder="已使用金額 (NT$)" value="${editing ? editing.used : 0}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="d-note" type="text" placeholder="備註（如 儲值優惠）" value="${esc(editing ? editing.note : '')}" class="col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <div class="flex justify-end gap-2">
+            ${editing ? `<button onclick="editIds.deposit=null; renderDepositsTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveDeposit()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存修改' : '＋ 新增預存帳戶'}</button>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          ${state.deposits.map(d => {
+            const bal = (Number(d.deposited) || 0) - (Number(d.used) || 0);
+            const isAdj = depositAdjustId === d.id;
+            return `
+              <div class="rounded-3xl bg-white/90 border border-sky-100 p-5 space-y-3 text-xs shadow-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-serif-tc font-bold text-base text-slate-800">👑 ${esc(d.boss)}</div>
+                    <div class="text-[11px] text-slate-400">最後更新：${esc(d.lastDate || TODAY)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-400">剩餘結餘</div>
+                    <div class="text-lg font-bold ${bal >= 0 ? 'text-sky-600' : 'text-rose-600'}">NT$ ${bal.toLocaleString()}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 p-2.5 rounded-2xl bg-slate-50 text-center">
+                  <div><span class="text-slate-400 block text-[10px]">累計預存</span><strong class="text-slate-700">NT$ ${Number(d.deposited).toLocaleString()}</strong></div>
+                  <div><span class="text-slate-400 block text-[10px]">累計使用</span><strong class="text-pink-600">NT$ ${Number(d.used).toLocaleString()}</strong></div>
+                </div>
+                ${d.note ? `<div class="text-slate-600 bg-pink-50/40 rounded-xl px-3 py-2">${esc(d.note)}</div>` : ''}
+                ${isAdj ? `
+                  <div class="flex items-center gap-2 p-2 rounded-xl bg-sky-50 border border-sky-200">
+                    <input id="adj-amt-${d.id}" type="number" min="1" placeholder="金額" class="w-24 rounded-lg border bg-white px-2 py-1" />
+                    <button onclick="applyDepositDelta('${d.id}','add')" class="px-2.5 py-1 rounded-lg bg-sky-500 text-white font-medium">＋儲值</button>
+                    <button onclick="applyDepositDelta('${d.id}','use')" class="px-2.5 py-1 rounded-lg bg-pink-500 text-white font-medium">－扣款</button>
+                    <button onclick="depositAdjustId=null; renderDepositsTab();" class="px-2 py-1 text-slate-500">✕</button>
+                  </div>` : ''}
+                <div class="flex justify-between items-center pt-2 border-t border-pink-50">
+                  <button onclick="depositAdjustId='${d.id}'; renderDepositsTab();" class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 font-medium">⚡ 快速儲值 / 扣款</button>
+                  <div class="space-x-1">
+                    <button onclick="editIds.deposit='${d.id}'; renderDepositsTab();" class="px-2.5 py-1.5 rounded-xl bg-pink-50 text-pink-600">✏️ 修改</button>
+                    <button onclick="delItem('deposits','${d.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600">🗑️ 刪除</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function saveDeposit() {
+      const boss = document.getElementById('d-boss').value.trim();
+      const deposited = Math.max(0, parseInt(document.getElementById('d-dep').value, 10) || 0);
+      const used = Math.max(0, parseInt(document.getElementById('d-used').value, 10) || 0);
+      const note = document.getElementById('d-note').value.trim();
+      if (!boss) return showToast('請填寫老闆名稱／DC ID');
+      if (editIds.deposit) {
+        const idx = state.deposits.findIndex(x => x.id === editIds.deposit);
+        if (idx !== -1) state.deposits[idx] = { ...state.deposits[idx], boss, deposited, used, note, lastDate: TODAY };
+        editIds.deposit = null;
+      } else {
+        state.deposits.unshift({ id: 'D-' + Date.now(), boss, deposited, used, note, lastDate: TODAY });
+      }
+      persist(); renderAll(); showToast('💳 已儲存預存資料');
+    }
+
+    function applyDepositDelta(id, mode) {
+      const amt = Math.max(0, parseInt(document.getElementById(`adj-amt-${id}`).value, 10) || 0);
+      if (amt <= 0) return showToast('請輸入大於 0 的金額');
+      const d = state.deposits.find(x => x.id === id);
+      if (!d) return;
+      if (mode === 'add') d.deposited = (Number(d.deposited) || 0) + amt;
+      else d.used = (Number(d.used) || 0) + amt;
+      d.lastDate = TODAY;
+      depositAdjustId = null;
+      persist(); renderAll();
+      showToast(mode === 'add' ? `已儲值 NT$ ${amt}` : `已扣款使用 NT$ ${amt}`);
+    }
+
+    function exportDepositsExcel() {
+      if (typeof XLSX === 'undefined') return showToast('Excel 元件載入中');
+      const rows = state.deposits.map(d => ({
+        老闆: d.boss, 預存總額: d.deposited, 已使用金額: d.used, 剩餘結餘: d.deposited - d.used, 最後更新: d.lastDate, 備註: d.note
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ 提示: '無預存資料' }]), '預存結餘表');
+      XLSX.writeFile(wb, `${state.brand.name}_預存結餘_${TODAY}.xlsx`);
+      showToast('📥 已匯出預存結餘 Excel！');
+    }
+
+    // ==================== 5. 陪陪名冊登記 (Excel) ====================
+    function renderRosterTab() {
+      const editing = editIds.roster ? state.roster.find(x => x.id === editIds.roster) : null;
+      document.getElementById('tab-roster').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改陪陪資料' : '👥 陪陪名冊登記'}</h2>
+            <button onclick="exportRosterExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold">📥 匯出名冊 Excel</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <input id="r-nick" type="text" placeholder="陪陪暱稱 *" value="${esc(editing ? editing.nickname : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="r-dc" type="text" placeholder="Discord ID *" value="${esc(editing ? editing.discordId : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="r-tag" type="text" placeholder="風格／聲線標籤" value="${esc(editing ? editing.tag : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="r-games" type="text" placeholder="陪玩項目 *" value="${esc(editing ? editing.games : '')}" class="col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="r-price" type="number" placeholder="單價" value="${editing ? editing.price : 250}" class="rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <select id="r-status" class="rounded-xl border border-slate-200 px-3 py-2">
+              ${['接單中','休假中','已離職'].map(s => `<option value="${s}" ${(editing && editing.status===s)?'selected':''}>${s}</option>`).join('')}
+            </select>
+            <input id="r-note" type="text" placeholder="上線時段／基本資料備註" value="${esc(editing ? editing.note : '')}" class="col-span-1 sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+            <div class="flex gap-2 justify-end">
+              ${editing ? `<button onclick="editIds.roster=null; renderRosterTab();" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+              <button onclick="saveRoster()" class="flex-1 sm:flex-none px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 登記陪陪'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white/90 rounded-3xl border border-pink-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-pink-50/70 text-slate-600"><tr><th class="px-4 py-3">暱稱</th><th class="px-4 py-3">Discord ID</th><th class="px-4 py-3">標籤</th><th class="px-4 py-3">陪玩項目</th><th class="px-4 py-3">單價</th><th class="px-4 py-3">狀態</th><th class="px-4 py-3 text-right">操作</th></tr></thead>
+              <tbody class="divide-y divide-pink-50">
+                ${state.roster.map(r => `
+                  <tr class="hover:bg-pink-50/30">
+                    <td class="px-4 py-2.5 font-bold text-slate-800">${esc(r.nickname)}</td>
+                    <td class="px-4 py-2.5 text-indigo-600 font-mono">${esc(r.discordId)}</td>
+                    <td class="px-4 py-2.5 text-pink-600">${esc(r.tag)}</td>
+                    <td class="px-4 py-2.5">${esc(r.games)} ${r.note ? `<span class="block text-[10px] text-slate-400">${esc(r.note)}</span>` : ''}</td>
+                    <td class="px-4 py-2.5 font-medium">NT$ ${r.price}</td>
+                    <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] ${r.status==='接單中'?'bg-emerald-50 text-emerald-700':r.status==='休假中'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-500'}">${esc(r.status)}</span></td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                      <button onclick="editIds.roster='${r.id}'; renderRosterTab();" class="px-2 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                      <button onclick="delItem('roster','${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function saveRoster() {
+      const nickname = document.getElementById('r-nick').value.trim();
+      const discordId = document.getElementById('r-dc').value.trim();
+      const tag = document.getElementById('r-tag').value.trim();
+      const games = document.getElementById('r-games').value.trim();
+      const price = Math.max(0, parseInt(document.getElementById('r-price').value, 10) || 0);
+      const status = document.getElementById('r-status').value;
+      const note = document.getElementById('r-note').value.trim();
+      if (!nickname || !discordId) return showToast('請填寫陪陪暱稱與 Discord ID！');
+      if (editIds.roster) {
+        const idx = state.roster.findIndex(x => x.id === editIds.roster);
+        if (idx !== -1) state.roster[idx] = { ...state.roster[idx], nickname, discordId, tag, games, price, status, note };
+        editIds.roster = null;
+      } else {
+        state.roster.unshift({ id: 'R-' + Date.now(), nickname, discordId, tag, games, price, status, note });
+      }
+      persist(); renderAll(); showToast('👥 已更新陪陪名冊');
+    }
+
+    function exportRosterExcel() {
+      if (typeof XLSX === 'undefined') return showToast('Excel 元件載入中');
+      const rows = state.roster.map(r => ({
+        暱稱: r.nickname, Discord_ID: r.discordId, 風格標籤: r.tag, 陪玩項目: r.games, 單價: r.price, 狀態: r.status, 備註: r.note
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ 提示: '無名冊資料' }]), '陪陪名冊');
+      XLSX.writeFile(wb, `${state.brand.name}_陪陪名冊_${TODAY}.xlsx`);
+      showToast('📥 已匯出陪陪名冊 Excel！');
+    }
+
+    // ==================== 2. 自介卡製作進度 ====================
+    function renderCardsTab() {
+      const editing = editIds.card ? state.cards.find(x => x.id === editIds.card) : null;
+      document.getElementById('tab-cards').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改自介卡進度' : '🪪 新增自介卡製作進度'}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <input id="c-name" type="text" placeholder="陪陪暱稱 *" value="${esc(editing ? editing.name : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="c-dc" type="text" placeholder="Discord ID" value="${esc(editing ? editing.discordId : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="c-des" type="text" placeholder="負責美編" value="${esc(editing ? editing.designer : '岒野')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <select id="c-stage" class="rounded-xl border border-slate-200 px-3 py-2">
+              ${['待製作','製作中','待確認','已完成'].map(s => `<option value="${s}" ${(editing && editing.stage===s)?'selected':''}>${s}</option>`).join('')}
+            </select>
+            <input id="c-prog" type="number" min="0" max="100" placeholder="進度%" value="${editing ? editing.progress : 20}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <button onclick="saveCard()" class="rounded-xl theme-grad text-white font-semibold py-2">${editing ? '💾 儲存' : '＋ 新增'}</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="c-note" type="text" placeholder="製作備註（如：等陪陪交聲線標籤、待套粉藍模板...）" value="${esc(editing ? editing.note : '')}" class="flex-1 rounded-xl border border-slate-200 px-3 py-2" />
+            ${editing ? `<button onclick="editIds.card=null; renderCardsTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${state.cards.map(c => `
+            <div class="rounded-3xl bg-white/90 border border-pink-100 p-4 space-y-2.5 text-xs shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-serif-tc font-bold text-sm text-slate-800">${esc(c.name)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-medium ${c.stage==='已完成'?'bg-emerald-50 text-emerald-700':c.stage==='製作中'?'bg-sky-50 text-sky-700':'bg-amber-50 text-amber-700'}">${esc(c.stage)}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">DC：${esc(c.discordId || '-')} ｜ 美編：${esc(c.designer || '-')}</div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full theme-grad" style="width:${c.progress}%"></div></div>
+              <div class="flex justify-between text-[11px]"><span class="text-slate-500">${esc(c.note)}</span><strong class="text-pink-600">${c.progress}%</strong></div>
+              <div class="flex justify-end gap-1.5 pt-1 border-t border-pink-50">
+                <button onclick="editIds.card='${c.id}'; renderCardsTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">修改</button>
+                <button onclick="delItem('cards','${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪除</button>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function saveCard() {
+      const name = document.getElementById('c-name').value.trim();
+      const discordId = document.getElementById('c-dc').value.trim();
+      const designer = document.getElementById('c-des').value.trim();
+      const stage = document.getElementById('c-stage').value;
+      const progress = stage === '已完成' ? 100 : Math.min(100, Math.max(0, parseInt(document.getElementById('c-prog').value, 10) || 0));
+      const note = document.getElementById('c-note').value.trim();
+      if (!name) return showToast('請填寫陪陪暱稱！');
+      if (editIds.card) {
+        const idx = state.cards.findIndex(x => x.id === editIds.card);
+        if (idx !== -1) state.cards[idx] = { ...state.cards[idx], name, discordId, designer, stage, progress, note };
+        editIds.card = null;
+      } else {
+        state.cards.unshift({ id: 'C-' + Date.now(), name, discordId, designer, stage, progress, note });
+      }
+      persist(); renderAll(); showToast('🪪 已更新自介卡進度');
+    }
+
+    // ==================== 6. 活動規劃與歷史紀錄 ====================
+    function renderEventsTab() {
+      const editing = editIds.event ? state.events.find(x => x.id === editIds.event) : null;
+      const activeEvents = state.events.filter(e => e.status !== '已結束');
+      const pastEvents = state.events.filter(e => e.status === '已結束');
+
+      document.getElementById('tab-events').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改活動規劃' : '🎉 活動規劃放置區'}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input id="e-title" type="text" placeholder="活動名稱 *" value="${esc(editing ? editing.title : '')}" class="col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="e-date" type="date" value="${esc(editing ? editing.date : TODAY)}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="e-host" type="text" placeholder="負責人" value="${esc(editing ? editing.host : '岒野')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <select id="e-status" class="rounded-xl border border-slate-200 px-3 py-2">
+              ${['籌備中','進行中','已結束'].map(s => `<option value="${s}" ${(editing && editing.status===s)?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid sm:grid-cols-4 gap-2">
+            <input id="e-budget" type="number" min="0" placeholder="預算 / 獎金 (NT$)" value="${editing ? editing.budget : 0}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="e-desc" type="text" placeholder="活動規則、獎品與宣傳細節..." value="${esc(editing ? editing.desc : '')}" class="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+            <div class="flex gap-2 justify-end">
+              ${editing ? `<button onclick="editIds.event=null; renderEventsTab();" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+              <button onclick="saveEvent()" class="flex-1 sm:flex-none px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 新增活動'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 data-text-key="h_ev_active" class="font-serif-tc text-sm font-bold text-slate-700">✨ 籌備中 & 進行中活動 (${activeEvents.length})</h3>
+          <div class="grid md:grid-cols-2 gap-4">${activeEvents.map(renderEventCard).join('') || '<div class="text-xs text-slate-400">目前沒有進行中活動</div>'}</div>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <h3 data-text-key="h_ev_past" class="font-serif-tc text-sm font-bold text-slate-500">📜 之前的活動紀錄 (${pastEvents.length})</h3>
+          <div class="grid md:grid-cols-2 gap-4">${pastEvents.map(renderEventCard).join('') || '<div class="text-xs text-slate-400">尚無歷史活動紀錄</div>'}</div>
+        </div>`;
+    }
+
+    function renderEventCard(e) {
+      return `
+        <div class="rounded-3xl bg-white/90 border ${e.status==='已結束'?'border-slate-200 opacity-85':'border-pink-100'} p-4 space-y-2 text-xs shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-serif-tc font-bold text-sm text-slate-800">${esc(e.title)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-medium ${e.status==='已結束'?'bg-slate-100 text-slate-500':e.status==='進行中'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${esc(e.status)}</span>
+          </div>
+          <div class="text-[11px] text-slate-500">📅 ${esc(e.date)} ｜ 負責人：${esc(e.host)} ｜ 預算：NT$ ${Number(e.budget).toLocaleString()}</div>
+          <p class="text-slate-600 leading-relaxed">${esc(e.desc)}</p>
+          <div class="flex justify-end gap-1.5 pt-1 border-t border-pink-50">
+            <button onclick="editIds.event='${e.id}'; renderEventsTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">修改</button>
+            <button onclick="delItem('events','${e.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪除</button>
+          </div>
+        </div>`;
+    }
+
+    function saveEvent() {
+      const title = document.getElementById('e-title').value.trim();
+      const date = document.getElementById('e-date').value || TODAY;
+      const host = document.getElementById('e-host').value.trim();
+      const status = document.getElementById('e-status').value;
+      const budget = Math.max(0, parseInt(document.getElementById('e-budget').value, 10) || 0);
+      const desc = document.getElementById('e-desc').value.trim();
+      if (!title) return showToast('請填寫活動名稱！');
+      if (editIds.event) {
+        const idx = state.events.findIndex(x => x.id === editIds.event);
+        if (idx !== -1) state.events[idx] = { ...state.events[idx], title, date, host, status, budget, desc };
+        editIds.event = null;
+      } else {
+        state.events.unshift({ id: 'E-' + Date.now(), title, date, host, status, budget, desc });
+      }
+      persist(); renderAll(); showToast('🎉 已儲存活動規劃');
+    }
+
+    // ==================== 7. 陪玩店大事件記錄區 ====================
+    function renderMilestonesTab() {
+      const editing = editIds.milestone ? state.milestones.find(x => x.id === editIds.milestone) : null;
+      document.getElementById('tab-milestones').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改大事件' : '📌 新增陪玩店大事件紀錄'}</div>
+          <div class="grid sm:grid-cols-4 gap-2">
+            <input id="m-date" type="date" value="${esc(editing ? editing.date : TODAY)}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="m-tag" type="text" placeholder="分類 (如 里程碑/制度)" value="${esc(editing ? editing.tag : '里程碑')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="m-title" type="text" placeholder="大事件標題 *" value="${esc(editing ? editing.title : '')}" class="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="m-desc" type="text" placeholder="事件詳細紀錄..." value="${esc(editing ? editing.desc : '')}" class="flex-1 rounded-xl border border-slate-200 px-3 py-2" />
+            ${editing ? `<button onclick="editIds.milestone=null; renderMilestonesTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveMilestone()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 記錄大事件'}</button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${state.milestones.map(m => `
+            <div class="rounded-3xl bg-white/90 border border-pink-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-pink-500 font-bold">📅 ${esc(m.date)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-50 text-sky-700 border border-sky-100">${esc(m.tag)}</span>
+                  <strong class="font-serif-tc text-sm text-slate-800">${esc(m.title)}</strong>
+                </div>
+                <p class="text-slate-600">${esc(m.desc)}</p>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="editIds.milestone='${m.id}'; renderMilestonesTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">修改</button>
+                <button onclick="delItem('milestones','${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪除</button>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function saveMilestone() {
+      const date = document.getElementById('m-date').value || TODAY;
+      const tag = document.getElementById('m-tag').value.trim() || '里程碑';
+      const title = document.getElementById('m-title').value.trim();
+      const desc = document.getElementById('m-desc').value.trim();
+      if (!title) return showToast('請填寫事件標題！');
+      if (editIds.milestone) {
+        const idx = state.milestones.findIndex(x => x.id === editIds.milestone);
+        if (idx !== -1) state.milestones[idx] = { ...state.milestones[idx], date, tag, title, desc };
+        editIds.milestone = null;
+      } else {
+        state.milestones.unshift({ id: 'M-' + Date.now(), date, tag, title, desc });
+      }
+      persist(); renderAll(); showToast('📌 已記錄大事件');
+    }
+
+    // ==================== 9. 資料放置區 (連結 / 圖片 / 文字) ====================
+    let tempVaultImg = '';
+    function renderVaultTab() {
+      const editing = editIds.vault ? state.vault.find(x => x.id === editIds.vault) : null;
+      const previewImg = editing ? (tempVaultImg || editing.img) : tempVaultImg;
+
+      document.getElementById('tab-vault').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改資料項目' : '📁 資料放置區（可放連結、圖片、文字）'}</div>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <input id="v-title" type="text" placeholder="資料標題 *" value="${esc(editing ? editing.title : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="v-cat" type="text" placeholder="分類 (如 常用連結/素材)" value="${esc(editing ? editing.cat : '常用資料')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="v-url" type="url" placeholder="連結網址 https://...（選填）" value="${esc(editing ? editing.url : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <textarea id="v-text" rows="2" placeholder="文字備忘 / 說明內容..." class="w-full rounded-xl border border-slate-200 px-3 py-2">${esc(editing ? editing.text : '')}</textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 font-medium">
+                📷 上傳圖片（選填）
+                <input type="file" accept="image/*" onchange="uploadVaultImg(event)" class="hidden" />
+              </label>
+              ${previewImg ? `<span class="text-emerald-600 font-medium">✓ 已附圖片</span><button onclick="tempVaultImg=''; if(editIds.vault){state.vault.find(x=>x.id===editIds.vault).img='';} renderVaultTab();" class="text-rose-500">移除圖片</button>` : ''}
+            </div>
+            <div class="flex gap-2">
+              ${editing ? `<button onclick="editIds.vault=null; tempVaultImg=''; renderVaultTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+              <button onclick="saveVault()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 放入資料櫃'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${state.vault.map(v => `
+            <div class="rounded-3xl bg-white/90 border border-pink-100 overflow-hidden shadow-xs flex flex-col justify-between text-xs">
+              ${v.img ? `<img src="${v.img}" onclick="openLightbox('${v.img}','${esc(v.title)}')" class="w-full h-36 object-cover cursor-zoom-in border-b border-pink-50" />` : ''}
+              <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                <div class="space-y-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-pink-50 text-pink-600">${esc(v.cat)}</span>
+                  <h4 class="font-serif-tc font-bold text-sm text-slate-800">${esc(v.title)}</h4>
+                  ${v.text ? `<p class="text-slate-600 whitespace-pre-line leading-relaxed">${esc(v.text)}</p>` : ''}
+                </div>
+                <div class="pt-2 border-t border-pink-50 flex items-center justify-between gap-2">
+                  ${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-sky-50 text-sky-700 font-medium hover:bg-sky-100">🔗 開啟連結</a>` : '<span></span>'}
+                  <div class="space-x-1">
+                    <button onclick="editIds.vault='${v.id}'; tempVaultImg=''; renderVaultTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                    <button onclick="delItem('vault','${v.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+                  </div>
+                </div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    async function uploadVaultImg(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      tempVaultImg = await compressImage(f, 600, 0.72);
+      renderVaultTab();
+      showToast('✅ 圖片已準備好');
+    }
+
+    function saveVault() {
+      const title = document.getElementById('v-title').value.trim();
+      const cat = document.getElementById('v-cat').value.trim() || '常用資料';
+      const url = document.getElementById('v-url').value.trim();
+      const text = document.getElementById('v-text').value.trim();
+      if (!title) return showToast('請填寫資料標題！');
+      if (editIds.vault) {
+        const idx = state.vault.findIndex(x => x.id === editIds.vault);
+        if (idx !== -1) {
+          state.vault[idx] = { ...state.vault[idx], title, cat, url, text, img: tempVaultImg || state.vault[idx].img };
+        }
+        editIds.vault = null;
+      } else {
+        state.vault.unshift({ id: 'V-' + Date.now(), title, cat, url, text, img: tempVaultImg });
+      }
+      tempVaultImg = '';
+      persist(); renderAll(); showToast('📁 已儲存到資料放置區');
+    }
+
+    // ==================== 10. 陪陪業績排行 & 薪資抽成結算 ====================
+    function renderPayrollTab() {
+      const rate = Math.min(100, Math.max(0, Number(state.commissionRate ?? 80)));
+      const map = {};
+      state.orders.filter(o => o.status !== '已取消').forEach(o => {
+        const name = (o.player || '未指定').trim();
+        if (!map[name]) map[name] = { player: name, count: 0, total: 0 };
+        map[name].count += 1;
+        map[name].total += (Number(o.price) || 0) * (Number(o.qty) || 1);
+      });
+      const list = Object.values(map).sort((a, b) => b.total - a.total);
+      const totalGross = list.reduce((s, x) => s + x.total, 0);
+      const totalPay = Math.round(totalGross * rate / 100);
+      const totalClub = totalGross - totalPay;
+
+      document.getElementById('tab-payroll').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-4 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 data-text-key="h_payroll" class="font-serif-tc text-base font-bold text-slate-800">🏆 陪陪業績排行與抽成結算</h2>
+              <p class="text-[11px] text-slate-500">自動依「單子彙整」的有效單計算每位陪陪接單金額與應發薪資</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-600">陪陪實領比例 (%)：</span>
+              <input type="number" min="0" max="100" value="${rate}" onchange="state.commissionRate=Math.min(100,Math.max(0,parseInt(this.value,10)||0)); persist(); renderPayrollTab();" class="w-16 rounded-xl border border-pink-200 px-2.5 py-1.5 font-bold text-center text-pink-600" />
+              <button onclick="exportPayrollExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold">📥 匯出薪資 Excel</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-2xl bg-pink-50/60 border border-pink-100"><div class="text-slate-500">有效總業績</div><div class="text-base font-bold text-slate-800">NT$ ${totalGross.toLocaleString()}</div></div>
+            <div class="p-3 rounded-2xl bg-sky-50/60 border border-sky-100"><div class="text-slate-500">陪陪應發總薪資 (${rate}%)</div><div class="text-base font-bold text-sky-600">NT$ ${totalPay.toLocaleString()}</div></div>
+            <div class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-100"><div class="text-slate-500">俱樂部抽成 (${100-rate}%)</div><div class="text-base font-bold text-emerald-600">NT$ ${totalClub.toLocaleString()}</div></div>
+          </div>
+        </div>
+
+        <div class="bg-white/90 rounded-3xl border border-pink-100 overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-pink-50/70 text-slate-600"><tr><th class="px-4 py-3">名次</th><th class="px-4 py-3">陪陪暱稱</th><th class="px-4 py-3">接單筆數</th><th class="px-4 py-3">接單總額</th><th class="px-4 py-3">陪陪實領 (${rate}%)</th><th class="px-4 py-3">店抽成 (${100-rate}%)</th></tr></thead>
+            <tbody class="divide-y divide-pink-50">
+              ${list.length === 0 ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">尚無有效單子紀錄</td></tr>` : list.map((x, i) => {
+                const pay = Math.round(x.total * rate / 100);
+                const club = x.total - pay;
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+                return `
+                  <tr class="hover:bg-pink-50/30">
+                    <td class="px-4 py-2.5 font-bold">${medal}</td>
+                    <td class="px-4 py-2.5 font-bold text-pink-600">${esc(x.player)}</td>
+                    <td class="px-4 py-2.5">${x.count} 單</td>
+                    <td class="px-4 py-2.5 font-medium">NT$ ${x.total.toLocaleString()}</td>
+                    <td class="px-4 py-2.5 font-bold text-sky-600">NT$ ${pay.toLocaleString()}</td>
+                    <td class="px-4 py-2.5 font-bold text-emerald-600">NT$ ${club.toLocaleString()}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function exportPayrollExcel() {
+      if (typeof XLSX === 'undefined') return showToast('Excel 元件載入中');
+      const rate = Math.min(100, Math.max(0, Number(state.commissionRate ?? 80)));
+      const map = {};
+      state.orders.filter(o => o.status !== '已取消').forEach(o => {
+        const name = (o.player || '未指定').trim();
+        if (!map[name]) map[name] = { 陪陪: name, 接單數: 0, 接單總額: 0 };
+        map[name].接單數 += 1;
+        map[name].接單總額 += (Number(o.price) || 0) * (Number(o.qty) || 1);
+      });
+      const rows = Object.values(map).sort((a,b)=>b.接單總額-a.接單總額).map(x => ({
+        ...x,
+        ['陪陪實領_' + rate + '%']: Math.round(x.接單總額 * rate / 100),
+        ['俱樂部抽成_' + (100 - rate) + '%']: x.接單總額 - Math.round(x.接單總額 * rate / 100)
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ 提示: '無業績資料' }]), '薪資抽成結算');
+      XLSX.writeFile(wb, `${state.brand.name}_薪資抽成結算_${TODAY}.xlsx`);
+      showToast('📥 已匯出薪資結算 Excel！');
+    }
+
+    // ==================== 11. 排班與在線時段表 ====================
+    function renderScheduleTab() {
+      const editing = editIds.schedule ? (state.schedules || []).find(x => x.id === editIds.schedule) : null;
+      document.getElementById('tab-schedule').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div data-text-key="h_sched" class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改排班時段' : '🕒 陪陪排班與在線時段表'}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input id="s-shift" type="text" placeholder="時段 (如 晚班 19:00-24:00) *" value="${esc(editing ? editing.shift : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="s-days" type="text" placeholder="星期 (如 週一～週五)" value="${esc(editing ? editing.days : '每日')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="s-player" type="text" placeholder="陪陪暱稱 *" value="${esc(editing ? editing.player : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="s-games" type="text" placeholder="主要項目" value="${esc(editing ? editing.games : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="s-note" type="text" placeholder="備註" value="${esc(editing ? editing.note : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <div class="flex justify-end gap-2">
+            ${editing ? `<button onclick="editIds.schedule=null; renderScheduleTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveSchedule()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 新增排班'}</button>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${(state.schedules || []).map(s => `
+            <div class="rounded-3xl bg-white/90 border border-sky-100 p-4 space-y-2 text-xs shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 font-medium">${esc(s.shift)}</span>
+                <span class="text-[11px] text-slate-400">${esc(s.days)}</span>
+              </div>
+              <div class="font-serif-tc font-bold text-sm text-pink-600">🎧 ${esc(s.player)}</div>
+              <div class="text-slate-700">${esc(s.games)}</div>
+              ${s.note ? `<div class="text-[11px] text-slate-500 bg-pink-50/40 rounded-xl px-2.5 py-1.5">${esc(s.note)}</div>` : ''}
+              <div class="flex justify-end gap-1.5 pt-1 border-t border-pink-50">
+                <button onclick="editIds.schedule='${s.id}'; renderScheduleTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                <button onclick="delItem('schedules','${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function saveSchedule() {
+      const shift = document.getElementById('s-shift').value.trim();
+      const days = document.getElementById('s-days').value.trim() || '每日';
+      const player = document.getElementById('s-player').value.trim();
+      const games = document.getElementById('s-games').value.trim();
+      const note = document.getElementById('s-note').value.trim();
+      if (!shift || !player) return showToast('請填寫時段與陪陪暱稱！');
+      if (!state.schedules) state.schedules = [];
+      if (editIds.schedule) {
+        const idx = state.schedules.findIndex(x => x.id === editIds.schedule);
+        if (idx !== -1) state.schedules[idx] = { ...state.schedules[idx], shift, days, player, games, note };
+        editIds.schedule = null;
+      } else {
+        state.schedules.unshift({ id: 'S-' + Date.now(), shift, days, player, games, note });
+      }
+      persist(); renderAll(); showToast('🕒 已更新排班時段');
+    }
+
+    // ==================== 12. 公會公告 & 話術範本庫 ====================
+    function renderScriptsTab() {
+      const editing = editIds.script ? (state.scripts || []).find(x => x.id === editIds.script) : null;
+      document.getElementById('tab-scripts').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-pink-100 p-5 space-y-3 text-xs">
+          <div data-text-key="h_scripts" class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改話術／公告' : '📣 話術與公會公告範本庫（一鍵複製）'}</div>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <input id="sc-cat" type="text" placeholder="分類 (如 點單接待/公告)" value="${esc(editing ? editing.cat : '點單接待')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="sc-title" type="text" placeholder="範本標題 *" value="${esc(editing ? editing.title : '')}" class="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <textarea id="sc-content" rows="2" placeholder="輸入公告或接待話術內容..." class="w-full rounded-xl border border-slate-200 px-3 py-2">${esc(editing ? editing.content : '')}</textarea>
+          <div class="flex justify-end gap-2">
+            ${editing ? `<button onclick="editIds.script=null; renderScriptsTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveScript()" class="px-5 py-2 rounded-xl theme-grad text-white font-semibold">${editing ? '💾 儲存' : '＋ 新增範本'}</button>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          ${(state.scripts || []).map(sc => `
+            <div class="rounded-3xl bg-white/90 border border-pink-100 p-4 space-y-2.5 text-xs shadow-xs flex flex-col justify-between">
+              <div class="space-y-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-pink-50 text-pink-600">${esc(sc.cat)}</span>
+                <h4 class="font-serif-tc font-bold text-sm text-slate-800">${esc(sc.title)}</h4>
+                <p class="text-slate-600 whitespace-pre-line bg-slate-50/80 rounded-2xl p-3 border border-slate-100 leading-relaxed">${esc(sc.content)}</p>
+              </div>
+              <div class="flex justify-between items-center pt-1">
+                <button onclick="copyScriptText('${sc.id}')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium">📋 一鍵複製內容</button>
+                <div class="space-x-1">
+                  <button onclick="editIds.script='${sc.id}'; renderScriptsTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                  <button onclick="delItem('scripts','${sc.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+                </div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function saveScript() {
+      const cat = document.getElementById('sc-cat').value.trim() || '常用話術';
+      const title = document.getElementById('sc-title').value.trim();
+      const content = document.getElementById('sc-content').value.trim();
+      if (!title || !content) return showToast('請填寫標題與內容！');
+      if (!state.scripts) state.scripts = [];
+      if (editIds.script) {
+        const idx = state.scripts.findIndex(x => x.id === editIds.script);
+        if (idx !== -1) state.scripts[idx] = { ...state.scripts[idx], cat, title, content };
+        editIds.script = null;
+      } else {
+        state.scripts.unshift({ id: 'SC-' + Date.now(), cat, title, content });
+      }
+      persist(); renderAll(); showToast('📣 已儲存話術範本');
+    }
+
+    function copyScriptText(id) {
+      const sc = (state.scripts || []).find(x => x.id === id);
+      if (!sc) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(sc.content).then(() => showToast('📋 已複製話術內容！'));
+      }
+    }
+
+    // ==================== 13. 避雷 / 黑名單紀錄 ====================
+    function renderBlacklistTab() {
+      const editing = editIds.blacklist ? (state.blacklist || []).find(x => x.id === editIds.blacklist) : null;
+      document.getElementById('tab-blacklist').innerHTML = `
+        <div class="bg-white/90 rounded-3xl border border-rose-200 p-5 space-y-3 text-xs">
+          <div data-text-key="h_black" class="font-serif-tc text-base font-bold text-slate-800">${editing ? '✏️ 修改避雷紀錄' : '🚫 避雷 / 黑名單紀錄區'}</div>
+          <div class="grid sm:grid-cols-4 gap-2">
+            <input id="bl-date" type="date" value="${esc(editing ? editing.date : TODAY)}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <input id="bl-dc" type="text" placeholder="Discord ID / 帳號 *" value="${esc(editing ? editing.discordId : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+            <select id="bl-lvl" class="rounded-xl border border-slate-200 px-3 py-2">
+              ${['觀察中','需先付款','永久封鎖'].map(s => `<option value="${s}" ${(editing && editing.level===s)?'selected':''}>${s}</option>`).join('')}
+            </select>
+            <input id="bl-reason" type="text" placeholder="事由說明（跑單/欠款/騷擾...）*" value="${esc(editing ? editing.reason : '')}" class="rounded-xl border border-slate-200 px-3 py-2" />
+          </div>
+          <div class="flex justify-end gap-2">
+            ${editing ? `<button onclick="editIds.blacklist=null; renderBlacklistTab();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600">取消</button>` : ''}
+            <button onclick="saveBlacklist()" class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold">${editing ? '💾 儲存' : '＋ 新增紀錄'}</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${(state.blacklist || []).map(b => `
+            <div class="rounded-2xl bg-white/90 border border-rose-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs shadow-2xs">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium ${b.level==='永久封鎖'?'bg-rose-100 text-rose-700':'bg-amber-50 text-amber-700'}">${esc(b.level)}</span>
+                  <strong class="text-slate-800 font-mono">${esc(b.discordId)}</strong>
+                  <span class="text-[11px] text-slate-400">📅 ${esc(b.date)}</span>
+                </div>
+                <p class="text-slate-600">${esc(b.reason)}</p>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="editIds.blacklist='${b.id}'; renderBlacklistTab();" class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600">改</button>
+                <button onclick="delItem('blacklist','${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">刪</button>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function saveBlacklist() {
+      const date = document.getElementById('bl-date').value || TODAY;
+      const discordId = document.getElementById('bl-dc').value.trim();
+      const level = document.getElementById('bl-lvl').value;
+      const reason = document.getElementById('bl-reason').value.trim();
+      if (!discordId || !reason) return showToast('請填寫 Discord ID 與事由！');
+      if (!state.blacklist) state.blacklist = [];
+      if (editIds.blacklist) {
+        const idx = state.blacklist.findIndex(x => x.id === editIds.blacklist);
+        if (idx !== -1) state.blacklist[idx] = { ...state.blacklist[idx], date, discordId, level, reason };
+        editIds.blacklist = null;
+      } else {
+        state.blacklist.unshift({ id: 'B-' + Date.now(), date, discordId, level, reason });
+      }
+      persist(); renderAll(); showToast('🚫 已更新避雷紀錄');
+    }
+
+    // ==================== 共用工具：刪除、品牌圖片、JSON 匯出匯入 ====================
+    function delItem(key, id) {
+      state[key] = state[key].filter(x => x.id !== id);
+      persist(); renderAll(); showToast('🗑️ 已刪除該筆紀錄');
+    }
+
+    function compressImage(file, maxW = 480, quality = 0.72) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openBrandModal() {
+      document.getElementById('b-name').value = state.brand.name;
+      document.getElementById('b-sub').value = state.brand.sub;
+      const t = state.brand.theme || { primary: '#f472b6', secondary: '#38bdf8', bg1: '#fceef2', bg2: '#eaf2fa' };
+      document.getElementById('c-primary').value = t.primary;
+      document.getElementById('c-secondary').value = t.secondary;
+      document.getElementById('c-bg1').value = t.bg1;
+      document.getElementById('c-bg2').value = t.bg2;
+      document.getElementById('brand-modal').classList.remove('hidden');
+    }
+    function previewThemeColors() {
+      const t = {
+        primary: document.getElementById('c-primary').value,
+        secondary: document.getElementById('c-secondary').value,
+        bg1: document.getElementById('c-bg1').value,
+        bg2: document.getElementById('c-bg2').value
+      };
+      applyTheme(t);
+    }
+    function applyThemePreset(primary, secondary, bg1, bg2) {
+      document.getElementById('c-primary').value = primary;
+      document.getElementById('c-secondary').value = secondary;
+      document.getElementById('c-bg1').value = bg1;
+      document.getElementById('c-bg2').value = bg2;
+      applyTheme({ primary, secondary, bg1, bg2 });
+    }
+    function closeBrandModal() {
+      applyTheme(state.brand.theme);
+      document.getElementById('brand-modal').classList.add('hidden');
+    }
+    function saveBrandModal() {
+      state.brand.name = document.getElementById('b-name').value.trim() || '岒野陪玩俱樂部';
+      state.brand.sub = document.getElementById('b-sub').value.trim();
+      state.brand.theme = {
+        primary: document.getElementById('c-primary').value,
+        secondary: document.getElementById('c-secondary').value,
+        bg1: document.getElementById('c-bg1').value,
+        bg2: document.getElementById('c-bg2').value
+      };
+      persist(); document.getElementById('brand-modal').classList.add('hidden'); renderAll(); showToast('🎨 已更新店名、配色與品牌外觀');
+    }
+    async function uploadBrandImg(ev, type) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      state.brand[type] = await compressImage(f, type === 'logo' ? 180 : 640, 0.75);
+      persist(); renderAll(); showToast('✅ 圖片已上傳！');
+    }
+    function clearBrandImg(type) {
+      state.brand[type] = '';
+      persist(); renderAll(); showToast('已清除圖片');
+    }
+
+    function openLightbox(src, caption) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption || '';
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+    function closeLightbox() { document.getElementById('lightbox-modal').classList.add('hidden'); }
+
+    function exportAllJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.download = `club-hub-backup-${TODAY}.json`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      showToast('📤 已匯出完整系統 JSON 備份！');
+    }
+
+    function importAllJson(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.brand && Array.isArray(parsed.orders)) {
+            state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+            persist(); renderAll(); showToast('📥 已成功還原所有資料！');
+          } else {
+            showToast('❌ 檔案格式不符');
+          }
+        } catch (err) {
+          showToast('❌ 無法讀取 JSON');
+        }
+      };
+      reader.readAsText(f);
+      ev.target.value = '';
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
